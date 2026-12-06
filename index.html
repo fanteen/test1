@@ -1,0 +1,883 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="theme-color" content="#f7f4ee" />
+<title>КиноРейтинг — что посмотреть сегодня</title>
+<meta name="description" content="Подбери фильм на вечер по свободному времени и рейтингу." />
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%23ef4b23'/%3E%3Ctext x='50' y='72' font-size='62' text-anchor='middle' fill='white'%3E%E2%98%85%3C/text%3E%3C/svg%3E" />
+<style>
+  :root{
+    --bg: #f7f4ee;
+    --surface: #ffffff;
+    --ink: #16181d;
+    --muted: #6a6e76;
+    --line: #e6e1d8;
+    --accent: #ef4b23;
+    --accent-dark: #d63d18;
+    --gold: #f2b01e;
+    --radius: 18px;
+    --shadow: 0 18px 44px rgba(22, 24, 29, .07);
+  }
+
+  *, *::before, *::after{ box-sizing: border-box; }
+
+  html{ scroll-behavior: smooth; }
+
+  body{
+    margin: 0;
+    font-family: "Segoe UI", system-ui, -apple-system, Roboto, Helvetica, Arial, sans-serif;
+    color: var(--ink);
+    background:
+      radial-gradient(1100px 480px at 50% -160px, #ffe6da 0%, rgba(255, 230, 218, 0) 70%),
+      var(--bg);
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+
+  ::selection{ background: rgba(239, 75, 35, .18); }
+
+  .wrap{
+    max-width: 1120px;
+    margin: 0 auto;
+    padding: 0 24px;
+  }
+
+  :focus-visible{
+    outline: 3px solid rgba(239, 75, 35, .45);
+    outline-offset: 2px;
+    border-radius: 8px;
+  }
+
+  /* ── Шапка ───────────────────────────────────────────── */
+
+  .site-header{
+    position: sticky;
+    top: 0;
+    z-index: 30;
+    background: rgba(247, 244, 238, .85);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    border-bottom: 1px solid rgba(22, 24, 29, .07);
+  }
+
+  .header-inner{
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    height: 64px;
+  }
+
+  .brand{
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 18px;
+    font-weight: 750;
+    letter-spacing: -.02em;
+    line-height: 1;
+    color: var(--ink);
+    text-decoration: none;
+  }
+
+  .brand-mark{
+    width: 32px;
+    height: 32px;
+    display: grid;
+    place-items: center;
+    border-radius: 10px;
+    background: var(--accent);
+    color: #fff;
+    font-size: 15px;
+    line-height: 1;
+    box-shadow: 0 5px 14px rgba(239, 75, 35, .28);
+    transition: transform .2s ease;
+  }
+
+  .brand:hover .brand-mark{ transform: rotate(-8deg); }
+
+  .header-note{
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--muted);
+  }
+
+  /* ── Первый экран ────────────────────────────────────── */
+
+  .hero{
+    padding-top: 66px;
+    padding-bottom: 34px;
+  }
+
+  .eyebrow{
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    margin: 0 0 16px;
+    font-size: 12.5px;
+    font-weight: 800;
+    letter-spacing: .14em;
+    text-transform: uppercase;
+    color: var(--accent);
+  }
+
+  .eyebrow::before{
+    content: "";
+    width: 24px;
+    height: 2px;
+    border-radius: 2px;
+    background: var(--accent);
+  }
+
+  h1{
+    margin: 0;
+    max-width: 900px;
+    font-size: clamp(2.45rem, 6.4vw, 4.6rem);
+    font-weight: 800;
+    line-height: 1.02;
+    letter-spacing: -.045em;
+  }
+
+  .subtitle{
+    margin: 20px 0 0;
+    max-width: 42ch;
+    font-size: clamp(1.05rem, 1.9vw, 1.3rem);
+    line-height: 1.4;
+    font-weight: 500;
+    color: var(--muted);
+  }
+
+  /* ── Фильтры ─────────────────────────────────────────── */
+
+  .picker{
+    display: grid;
+    grid-template-columns: 1.6fr 1fr;
+    gap: 28px;
+    padding: 24px 26px;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 22px;
+    box-shadow: var(--shadow);
+  }
+
+  .filter-group + .filter-group{
+    padding-left: 28px;
+    border-left: 1px solid var(--line);
+  }
+
+  .filter-label{
+    margin: 0 0 12px;
+    font-size: 14px;
+    font-weight: 700;
+    letter-spacing: -.005em;
+    color: var(--ink);
+  }
+
+  .chips{
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .chip{
+    appearance: none;
+    border: 1px solid var(--line);
+    background: #fbfaf7;
+    color: var(--ink);
+    padding: 9px 13px;
+    border-radius: 999px;
+    font: inherit;
+    font-size: 14px;
+    font-weight: 600;
+    line-height: 1.2;
+    cursor: pointer;
+    transition: background .15s ease, border-color .15s ease, color .15s ease;
+  }
+
+  .chip:hover{
+    background: #fff;
+    border-color: #cfc8bb;
+  }
+
+  .chip[aria-pressed="true"]{
+    background: var(--ink);
+    border-color: var(--ink);
+    color: #fff;
+  }
+
+  .chip .star{ color: var(--gold); }
+
+  /* ── Выдача ──────────────────────────────────────────── */
+
+  .results{
+    padding-top: 36px;
+    padding-bottom: 72px;
+  }
+
+  .results-bar{
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    flex-wrap: wrap;
+    margin-bottom: 18px;
+  }
+
+  .results-count{
+    margin: 0;
+    font-size: 15px;
+    font-weight: 500;
+    color: var(--muted);
+  }
+
+  .results-count strong{
+    font-weight: 800;
+    color: var(--ink);
+  }
+
+  .results-tools{
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+
+  .sort{
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--muted);
+  }
+
+  select{
+    font: inherit;
+    font-size: 13.5px;
+    font-weight: 650;
+    color: var(--ink);
+    padding: 10px 12px;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background: #fff;
+    cursor: pointer;
+  }
+
+  select:hover{ border-color: #cfc8bb; }
+
+  .btn{
+    font: inherit;
+    font-size: 14.5px;
+    font-weight: 700;
+    padding: 11px 16px;
+    border-radius: 12px;
+    border: 1px solid transparent;
+    cursor: pointer;
+    transition: background .15s ease, border-color .15s ease, transform .15s ease, box-shadow .15s ease;
+  }
+
+  .btn-primary{
+    background: var(--accent);
+    color: #fff;
+    box-shadow: 0 10px 22px rgba(239, 75, 35, .22);
+  }
+
+  .btn-primary:hover{
+    background: var(--accent-dark);
+    transform: translateY(-1px);
+  }
+
+  .btn-primary:active{ transform: translateY(0); }
+
+  .btn-ghost{
+    background: #fff;
+    border-color: var(--line);
+    color: var(--ink);
+    font-weight: 650;
+  }
+
+  .btn-ghost:hover{
+    background: #faf8f3;
+    border-color: #c9c2b5;
+  }
+
+  .btn[disabled]{
+    opacity: .45;
+    cursor: not-allowed;
+    transform: none;
+    box-shadow: none;
+  }
+
+  .grid{
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+    gap: 18px;
+  }
+
+  .card{
+    display: flex;
+    flex-direction: column;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    overflow: hidden;
+    scroll-margin: 96px;
+    animation: cardIn .28s ease both;
+    transition: transform .18s ease, box-shadow .18s ease, border-color .18s ease;
+  }
+
+  @keyframes cardIn{
+    from{ opacity: 0; transform: translateY(6px); }
+    to{ opacity: 1; transform: translateY(0); }
+  }
+
+  .card:hover{
+    transform: translateY(-3px);
+    border-color: #d9d3c8;
+    box-shadow: 0 16px 36px rgba(22, 24, 29, .10);
+  }
+
+  .card.picked{
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px rgba(239, 75, 35, .22), 0 16px 36px rgba(22, 24, 29, .12);
+  }
+
+  .cover{
+    position: relative;
+    height: 132px;
+    display: grid;
+    place-items: center;
+    background: var(--cover);
+    overflow: hidden;
+  }
+
+  .cover::after{
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(120% 120% at 82% 8%, rgba(255, 255, 255, .16), transparent 58%);
+    pointer-events: none;
+  }
+
+  .cover-emoji{
+    font-size: 46px;
+    line-height: 1;
+    opacity: .92;
+    filter: drop-shadow(0 6px 14px rgba(0, 0, 0, .35));
+    transition: transform .3s ease;
+  }
+
+  .card:hover .cover-emoji{ transform: scale(1.08); }
+
+  .score{
+    position: absolute;
+    top: 10px;
+    left: 10px;
+    z-index: 1;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 5px 9px;
+    border-radius: 9px;
+    background: rgba(255, 255, 255, .96);
+    color: #15171c;
+    font-size: 13.5px;
+    font-weight: 800;
+    line-height: 1.1;
+  }
+
+  .score .star{
+    color: var(--gold);
+    font-size: 12px;
+  }
+
+  .runtime{
+    position: absolute;
+    left: 10px;
+    bottom: 10px;
+    z-index: 1;
+    padding: 4px 9px;
+    border-radius: 8px;
+    background: rgba(12, 14, 18, .55);
+    color: #fff;
+    font-size: 12px;
+    font-weight: 600;
+    line-height: 1.2;
+    backdrop-filter: blur(4px);
+    -webkit-backdrop-filter: blur(4px);
+  }
+
+  .card-body{
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    gap: 5px;
+    padding: 14px 16px 16px;
+  }
+
+  .card-title{
+    margin: 0;
+    font-size: 16.5px;
+    font-weight: 750;
+    line-height: 1.25;
+    letter-spacing: -.01em;
+  }
+
+  .card-meta{
+    margin: 0;
+    font-size: 12.5px;
+    font-weight: 600;
+    color: var(--muted);
+  }
+
+  .card-note{
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    overflow: hidden;
+    margin: 3px 0 0;
+    font-size: 13.5px;
+    line-height: 1.45;
+    color: #5d6169;
+  }
+
+  .empty{
+    padding: 56px 20px;
+    text-align: center;
+    background: rgba(255, 255, 255, .6);
+    border: 1px dashed var(--line);
+    border-radius: 22px;
+  }
+
+  .empty-icon{
+    font-size: 44px;
+    line-height: 1;
+  }
+
+  .empty-title{
+    margin: 10px 0 6px;
+    font-size: 18px;
+    font-weight: 750;
+  }
+
+  .empty-text{
+    max-width: 42ch;
+    margin: 0 auto 18px;
+    font-size: 14.5px;
+    line-height: 1.5;
+    color: var(--muted);
+  }
+
+  /* ── Подвал и уведомление ────────────────────────────── */
+
+  .site-footer{
+    padding: 24px 0 36px;
+    border-top: 1px solid rgba(22, 24, 29, .08);
+  }
+
+  .footer-inner{
+    display: flex;
+    justify-content: space-between;
+    gap: 8px 16px;
+    flex-wrap: wrap;
+    font-size: 12.5px;
+    color: var(--muted);
+  }
+
+  .footer-inner strong{
+    color: var(--ink);
+    font-weight: 700;
+  }
+
+  .toast{
+    position: fixed;
+    left: 50%;
+    bottom: 26px;
+    z-index: 50;
+    max-width: calc(100vw - 32px);
+    padding: 13px 18px;
+    border-radius: 14px;
+    background: #15171c;
+    color: #fff;
+    font-size: 14.5px;
+    font-weight: 600;
+    text-align: center;
+    box-shadow: 0 18px 44px rgba(0, 0, 0, .28);
+    opacity: 0;
+    pointer-events: none;
+    transform: translate(-50%, 20px);
+    transition: transform .25s ease, opacity .25s ease;
+  }
+
+  .toast.show{
+    opacity: 1;
+    transform: translate(-50%, 0);
+  }
+
+  /* ── Адаптивность ────────────────────────────────────── */
+
+  @media (max-width: 1120px){
+    .picker{
+      grid-template-columns: 1fr;
+      gap: 18px;
+      padding: 20px;
+    }
+
+    .filter-group + .filter-group{
+      padding-top: 18px;
+      padding-left: 0;
+      border-top: 1px solid var(--line);
+      border-left: 0;
+    }
+  }
+
+  @media (max-width: 640px){
+    .wrap{ padding: 0 18px; }
+
+    .header-inner{ height: 58px; }
+
+    .header-note{ display: none; }
+
+    .hero{
+      padding-top: 44px;
+      padding-bottom: 26px;
+    }
+
+    .eyebrow{
+      margin-bottom: 12px;
+      font-size: 11.5px;
+    }
+
+    h1{ letter-spacing: -.035em; }
+
+    .subtitle{ margin-top: 16px; }
+
+    .picker{
+      padding: 18px;
+      border-radius: 18px;
+    }
+
+    .chip{ padding: 8px 13px; }
+
+    .results{
+      padding-top: 28px;
+      padding-bottom: 56px;
+    }
+
+    .results-bar{ align-items: flex-start; }
+
+    .results-tools{ width: 100%; }
+
+    .sort{
+      flex: 1 1 100%;
+      justify-content: space-between;
+      margin: 0;
+    }
+
+    .btn{ padding: 10px 14px; }
+
+    #resetBtn{ margin-left: auto; }
+
+    #surpriseBtn{ width: 100%; }
+
+    .grid{
+      grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+      gap: 14px;
+    }
+
+    .cover{ height: 124px; }
+  }
+
+  @media (prefers-reduced-motion: reduce){
+    *, *::before, *::after{
+      animation-duration: .01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: .01ms !important;
+    }
+
+    html{ scroll-behavior: auto; }
+  }
+</style>
+</head>
+<body>
+
+<header class="site-header">
+  <div class="wrap header-inner">
+    <a class="brand" href="#">
+      <span class="brand-mark" aria-hidden="true">★</span>
+      КиноРейтинг
+    </a>
+    <span class="header-note">Оценки зрителей</span>
+  </div>
+</header>
+
+<main>
+  <section class="hero wrap">
+    <p class="eyebrow">Подборка на вечер</p>
+    <h1>Что посмотреть сегодня?</h1>
+    <p class="subtitle">Подбери фильм по свободному времени</p>
+  </section>
+
+  <div class="wrap">
+    <section class="picker" aria-label="Фильтры подбора">
+      <div class="filter-group">
+        <h2 class="filter-label" id="time-label">Сколько у вас времени?</h2>
+        <div class="chips" id="timeChips" role="group" aria-labelledby="time-label"></div>
+      </div>
+      <div class="filter-group">
+        <h2 class="filter-label" id="rating-label">Минимальный рейтинг</h2>
+        <div class="chips" id="ratingChips" role="group" aria-labelledby="rating-label"></div>
+      </div>
+    </section>
+  </div>
+
+  <section class="results wrap" aria-label="Подборка фильмов">
+    <div class="results-bar">
+      <p class="results-count" id="resultsCount" aria-live="polite"></p>
+      <div class="results-tools">
+        <button type="button" class="btn btn-ghost" id="resetBtn" hidden>Сбросить</button>
+        <label class="sort">
+          <span>Сортировать</span>
+          <select id="sortSelect">
+            <option value="rating">Сначала лучшие</option>
+            <option value="duration">Сначала короткие</option>
+            <option value="year">Сначала новые</option>
+          </select>
+        </label>
+        <button type="button" class="btn btn-primary" id="surpriseBtn">🎲 Выберите за меня</button>
+      </div>
+    </div>
+
+    <div class="grid" id="grid"></div>
+
+    <div class="empty" id="empty" hidden>
+      <div class="empty-icon" aria-hidden="true">🍿</div>
+      <p class="empty-title">Под эти условия фильмов нет</p>
+      <p class="empty-text">Попробуйте добавить времени или снизить минимальный рейтинг.</p>
+      <button type="button" class="btn btn-primary" id="emptyReset">Показать все фильмы</button>
+    </div>
+  </section>
+</main>
+
+<footer class="site-footer">
+  <div class="wrap footer-inner">
+    <span><strong>КиноРейтинг</strong> — подбор фильмов без лишних мыслей</span>
+    <span>Рейтинги — усреднённые оценки зрителей</span>
+  </div>
+</footer>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+  const FILMS = [
+    { id: 'shawshank',  title: 'Побег из Шоушенка', year: 1994, genre: 'драма', minutes: 142, rating: 9.3, icon: '🎭', note: 'История надежды, которая сильнее любых стен.', cover: 'linear-gradient(135deg,#1d2b3a,#33566b)' },
+    { id: 'godfather',  title: 'Крёстный отец', year: 1972, genre: 'криминал', minutes: 175, rating: 9.2, icon: '🕵️', note: 'Классика о семье, власти и цене верности.', cover: 'linear-gradient(135deg,#2b1b17,#5a3220)' },
+    { id: 'darkknight', title: 'Тёмный рыцарь', year: 2008, genre: 'боевик', minutes: 152, rating: 9.0, icon: '💥', note: 'Бэтмен против Джокера — и это не просто боевик.', cover: 'linear-gradient(135deg,#141c26,#2c3f52)' },
+    { id: 'pulp',       title: 'Криминальное чтиво', year: 1994, genre: 'криминал', minutes: 154, rating: 8.9, icon: '🕵️', note: 'Несколько историй, которые сходятся в одной точке.', cover: 'linear-gradient(135deg,#3a2418,#6b4420)' },
+    { id: 'gump',       title: 'Форрест Гамп', year: 1994, genre: 'драма', minutes: 142, rating: 8.8, icon: '🎭', note: 'Доброта и упорство против всех обстоятельств.', cover: 'linear-gradient(135deg,#1b3a2f,#356b50)' },
+    { id: 'inception',  title: 'Начало', year: 2010, genre: 'фантастика', minutes: 148, rating: 8.8, icon: '🚀', note: 'Кража идеи из самого глубокого сна.', cover: 'linear-gradient(135deg,#142a3d,#245a73)' },
+    { id: 'matrix',     title: 'Матрица', year: 1999, genre: 'фантастика', minutes: 136, rating: 8.7, icon: '🚀', note: 'Выбирай красную таблетку и узнаешь правду.', cover: 'linear-gradient(135deg,#10241c,#22513a)' },
+    { id: 'interstellar', title: 'Интерстеллар', year: 2014, genre: 'фантастика', minutes: 169, rating: 8.7, icon: '🚀', note: 'Спасти человечество можно только в другой галактике.', cover: 'linear-gradient(135deg,#191b36,#37305e)' },
+    { id: 'greenmile',  title: 'Зелёная миля', year: 1999, genre: 'драма', minutes: 189, rating: 8.6, icon: '🎭', note: 'Чудо на смертном блоке и цена доброты.', cover: 'linear-gradient(135deg,#1f2d1c,#3d5c33)' },
+    { id: 'bttf',       title: 'Назад в будущее', year: 1985, genre: 'фантастика', minutes: 116, rating: 8.5, icon: '🚀', note: 'Машина времени, гитара и 1955 год.', cover: 'linear-gradient(135deg,#241a3d,#48307a)' },
+    { id: 'parasite',   title: 'Паразиты', year: 2019, genre: 'триллер', minutes: 132, rating: 8.5, icon: '🔪', note: 'Одна семья, другой дом и очень опасный план.', cover: 'linear-gradient(135deg,#202b1a,#465233)' },
+    { id: 'lionking',   title: 'Король Лев', year: 1994, genre: 'мультфильм', minutes: 88, rating: 8.5, icon: '🦁', note: 'Круг жизни, который нельзя обойти.', cover: 'linear-gradient(135deg,#4a2a10,#8a5a1d)' },
+    { id: 'up',         title: 'Вверх', year: 2009, genre: 'мультфильм', minutes: 96, rating: 8.3, icon: '🎈', note: 'Дом на воздушных шарах и мечта всей жизни.', cover: 'linear-gradient(135deg,#123a4a,#24708a)' },
+    { id: 'titanic',    title: 'Титаник', year: 1997, genre: 'драма', minutes: 194, rating: 7.9, icon: '💌', note: 'Большая любовь на фоне большой катастрофы.', cover: 'linear-gradient(135deg,#0f2a44,#23567e)' },
+    { id: 'avatar',     title: 'Аватар', year: 2009, genre: 'фантастика', minutes: 162, rating: 7.9, icon: '🚀', note: 'Новый мир, который стоит защитить.', cover: 'linear-gradient(135deg,#0f3324,#23754e)' },
+    { id: 'gentlemen',  title: 'Джентльмены', year: 2019, genre: 'комедия', minutes: 113, rating: 7.8, icon: '😄', note: 'Стиль, деньги и очень плохие решения.', cover: 'linear-gradient(135deg,#2a2416,#57482a)' },
+    { id: 'homealone',  title: 'Один дома', year: 1990, genre: 'комедия', minutes: 103, rating: 7.7, icon: '😄', note: 'Праздничная классика, которая не стареет.', cover: 'linear-gradient(135deg,#4a1a1a,#8a3030)' },
+    { id: 'harry',      title: 'Гарри Поттер и философский камень', year: 2001, genre: 'фэнтези', minutes: 152, rating: 7.6, icon: '⚡', note: 'Добро пожаловать в Хогвартс.', cover: 'linear-gradient(135deg,#2a1a3a,#54326e)' }
+  ];
+
+  const TIME_FILTERS = [
+    { id: 'any',     label: 'Любое время',   min: 0,   max: Infinity },
+    { id: 'lt100',   label: 'До 100 мин',    min: 0,   max: 100 },
+    { id: '100-130', label: '100–130 мин',   min: 100, max: 130 },
+    { id: '130-160', label: '130–160 мин',   min: 130, max: 160 },
+    { id: '160+',    label: '160+ мин',      min: 160, max: Infinity }
+  ];
+
+  const RATING_FILTERS = [
+    { id: 'any', label: 'Любой', min: 0 },
+    { id: '8',   label: '8+',    min: 8 },
+    { id: '9',   label: '9+',    min: 9 }
+  ];
+
+  const state = { time: 'any', rating: 'any', sort: 'rating' };
+
+  const timeChips = document.getElementById('timeChips');
+  const ratingChips = document.getElementById('ratingChips');
+  const grid = document.getElementById('grid');
+  const empty = document.getElementById('empty');
+  const resultsCount = document.getElementById('resultsCount');
+  const resetBtn = document.getElementById('resetBtn');
+  const emptyReset = document.getElementById('emptyReset');
+  const sortSelect = document.getElementById('sortSelect');
+  const surpriseBtn = document.getElementById('surpriseBtn');
+  const toast = document.getElementById('toast');
+
+  function esc(value){
+    return String(value)
+      .replaceAll('&', '&amp;')
+      .replaceAll('<', '&lt;')
+      .replaceAll('>', '&gt;')
+      .replaceAll('"', '&quot;')
+      .replaceAll("'", '&#39;');
+  }
+
+  function plural(n, one, few, many){
+    const n10 = n % 10;
+    const n100 = n % 100;
+    if (n10 === 1 && n100 !== 11) return one;
+    if (n10 >= 2 && n10 <= 4 && (n100 < 12 || n100 > 14)) return few;
+    return many;
+  }
+
+  function formatDuration(minutes){
+    if (minutes < 60) return minutes + ' мин';
+    const hours = Math.floor(minutes / 60);
+    const rest = minutes % 60;
+    return rest ? hours + ' ч ' + rest + ' мин' : hours + ' ч';
+  }
+
+  function buildChips(){
+    timeChips.innerHTML = TIME_FILTERS.map(filter =>
+      '<button type="button" class="chip" data-time="' + filter.id + '" aria-pressed="' + (state.time === filter.id) + '">' + filter.label + '</button>'
+    ).join('');
+
+    ratingChips.innerHTML = RATING_FILTERS.map(filter =>
+      '<button type="button" class="chip" data-rating="' + filter.id + '" aria-pressed="' + (state.rating === filter.id) + '">' +
+        (filter.min > 0 ? '<span class="star" aria-hidden="true">★</span> ' : '') + filter.label +
+      '</button>'
+    ).join('');
+  }
+
+  function syncChips(){
+    timeChips.querySelectorAll('[data-time]').forEach(button => {
+      button.setAttribute('aria-pressed', String(button.dataset.time === state.time));
+    });
+    ratingChips.querySelectorAll('[data-rating]').forEach(button => {
+      button.setAttribute('aria-pressed', String(button.dataset.rating === state.rating));
+    });
+  }
+
+  function getFiltered(){
+    const time = TIME_FILTERS.find(filter => filter.id === state.time) || TIME_FILTERS[0];
+    const rating = RATING_FILTERS.find(filter => filter.id === state.rating) || RATING_FILTERS[0];
+
+    const list = FILMS.filter(film =>
+      film.minutes >= time.min &&
+      film.minutes < time.max &&
+      film.rating >= rating.min
+    );
+
+    return list.sort((a, b) => {
+      if (state.sort === 'duration') return a.minutes - b.minutes || b.rating - a.rating;
+      if (state.sort === 'year') return b.year - a.year || b.rating - a.rating;
+      return b.rating - a.rating || b.year - a.year;
+    });
+  }
+
+  function cardHTML(film){
+    return [
+      '<article class="card" data-id="' + film.id + '" style="--cover:' + film.cover + '">',
+        '<div class="cover">',
+          '<span class="cover-emoji" aria-hidden="true">' + film.icon + '</span>',
+          '<span class="score" aria-label="Рейтинг ' + film.rating.toFixed(1) + ' из 10">',
+            '<span class="star" aria-hidden="true">★</span>' + film.rating.toFixed(1),
+          '</span>',
+          '<span class="runtime">' + formatDuration(film.minutes) + '</span>',
+        '</div>',
+        '<div class="card-body">',
+          '<h3 class="card-title">' + esc(film.title) + '</h3>',
+          '<p class="card-meta">' + film.year + ' · ' + esc(film.genre) + '</p>',
+          '<p class="card-note">' + esc(film.note) + '</p>',
+        '</div>',
+      '</article>'
+    ].join('');
+  }
+
+  function render(){
+    const list = getFiltered();
+
+    if (list.length === 1) {
+      resultsCount.innerHTML = 'Найден <strong>1</strong> фильм';
+    } else {
+      resultsCount.innerHTML = 'Найдено <strong>' + list.length + '</strong> ' + plural(list.length, 'фильм', 'фильма', 'фильмов');
+    }
+
+    grid.innerHTML = list.map(cardHTML).join('');
+    empty.hidden = list.length !== 0;
+    resetBtn.hidden = state.time === 'any' && state.rating === 'any';
+    surpriseBtn.disabled = list.length === 0;
+  }
+
+  function resetAll(){
+    state.time = 'any';
+    state.rating = 'any';
+    state.sort = 'rating';
+    sortSelect.value = 'rating';
+    syncChips();
+    render();
+  }
+
+  timeChips.addEventListener('click', event => {
+    const button = event.target.closest('[data-time]');
+    if (!button) return;
+    state.time = button.dataset.time;
+    syncChips();
+    render();
+  });
+
+  ratingChips.addEventListener('click', event => {
+    const button = event.target.closest('[data-rating]');
+    if (!button) return;
+    state.rating = button.dataset.rating;
+    syncChips();
+    render();
+  });
+
+  sortSelect.addEventListener('change', () => {
+    state.sort = sortSelect.value;
+    render();
+  });
+
+  resetBtn.addEventListener('click', resetAll);
+  emptyReset.addEventListener('click', resetAll);
+
+  let toastTimer;
+  let pickedTimer;
+
+  function showToast(message){
+    toast.textContent = message;
+    toast.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => toast.classList.remove('show'), 3400);
+  }
+
+  surpriseBtn.addEventListener('click', () => {
+    const list = getFiltered();
+    if (list.length === 0) return;
+
+    const pick = list[Math.floor(Math.random() * list.length)];
+    const card = grid.querySelector('[data-id="' + pick.id + '"]');
+
+    if (card) {
+      grid.querySelectorAll('.picked').forEach(item => item.classList.remove('picked'));
+      clearTimeout(pickedTimer);
+      card.classList.add('picked');
+      card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      pickedTimer = setTimeout(() => card.classList.remove('picked'), 3200);
+    }
+
+    showToast('Сегодня смотрим «' + pick.title + '» — ' + formatDuration(pick.minutes));
+  });
+
+  buildChips();
+  render();
+</script>
+</body>
+</html>
